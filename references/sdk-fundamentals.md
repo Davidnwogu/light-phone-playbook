@@ -1,0 +1,116 @@
+# Light SDK fundamentals
+
+Verified at SDK **v0.2.7** (Nov 2026) unless noted. Re-check at the tag you pin: these lists
+change between releases, and a user's LightOS may differ slightly from the SDK.
+
+SDK repo: `github.com/lightphone/light-sdk`. Docs live in its `docs/` folder; read them at
+your tag (`git -C <worktree> show <tag>:docs/...`).
+
+## Modules
+
+| Module | What it is |
+|---|---|
+| `:tool` | The scaffold your tool replaces. Compiles to the APK. |
+| `:sdk:client` | Library compiled into every tool; talks to LightOS. `LightScreen`, `LightViewModel`, audio, connectivity, push, notifications, Tool Manager bridge. |
+| `:sdk:ui` | Compose UI kit: `LightTopBar`, `LightBottomBar`, `LightBarButton`, `LightText`, `LightTextField`, `LightTextInputEditor`, `LightScrollView`, `LightProgressBar`/`LightTouchableProgressBar`, `LightIcons`, modals, code scanner, NFC reader. |
+| `:plugin` | Gradle plugin that polices dependencies, plugins, KSP processors and `lighttool.toml`. |
+| `:lint-rules` | Bans Android APIs the SDK doesn't support yet. |
+| `:sdk:server`, `:sdk:emulator` | The LightOS side, and a small emulator app wrapping it. |
+| `examples/` | `audio-demo`, `ui-demo`, `tool-manager-demo`, `weather`, `authenticator`. Read the closest one before writing a screen. |
+| `builder/` | The container Light uses to build submitted tools from a public commit. |
+
+## App structure
+
+- Each screen is a `LightScreen<Result, VM>` (or `SimpleLightScreen<Result>`) with a
+  `LightViewModel`. Move between screens with `navigateTo { MyScreen(it) }` and `goBack`.
+  LightOS draws the back button; override `onBackPressed` in the view model if needed.
+- One screen is annotated `@InitialScreen`. It can act as a router (e.g. go to Setup or
+  Library depending on stored state).
+- An `@EntryPoint object : LightEntryPoint` runs at boot; it is where Tool Manager
+  integration is declared.
+- Android is reached only through screen/activity APIs: `dataStore`, `filesDir`,
+  `DefaultLightAudio(activity)`, `LightConnectivity`, `navigateTo`, `goBack`.
+
+## What a tool can't do
+
+Lint and the plugin fail the build on these (see `plugin/.../LightSdkPlugin.kt` and `lint-rules/`):
+
+- `LocalContext`, `LocalView`, `LocalActivity`, `LocalLifecycleOwner`.
+- Casting to `Activity`, `Context`, `Application`, `Service`, etc.
+- `startActivity`, `startService`, `bindService`, `registerReceiver`, `getSystemService`.
+- Importing `android.app.*`, `android.content.Context`/`Intent`, `androidx.activity.*`.
+- Reflection (`.javaClass`, `Class.forName`, `::class.java` outside `viewModelClass`).
+
+Consequences seen so far:
+- **No Bluetooth or system settings.** No Bluetooth permission, no `LightServiceMethod` for it,
+  and `getSystemService`/`startActivity` are banned (verified v0.2.3).
+- **No launching other apps** (Spotify, a browser) or receiving their broadcasts. So no OAuth
+  redirect or deep link into the tool: sign-in has to happen in a computer browser (through a
+  companion server, or a device-code flow if the service offers one), with the result reaching
+  the phone by pairing or by typing a code.
+- **No Android Keystore** confirmed usable; light-audible stored its token in private DataStore
+  as an accepted risk.
+
+## Allow-lists (`tool/lighttool.toml` and dependencies)
+
+- **Permissions:** only those in `LightToolPolicy.ALLOWED_PERMISSIONS`
+  (`plugin/src/main/kotlin/com/thelightphone/plugin/LightToolMetadata.kt`). At v0.2.7 this
+  includes INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, VIBRATE, POST_NOTIFICATIONS, CAMERA,
+  RECORD_AUDIO, READ_MEDIA_*, READ_CONTACTS and a few more.
+- **Capabilities:** `detached-audio` (background playback; owns the foreground-service
+  permissions, don't list them yourself), `audio-dash` (media3 DASH), `tool-manager-provider`
+  (transfer files via the browser Tool Manager), `cleartext-http` (plain HTTP, e.g. home servers).
+- **Dependencies:** `plugin/src/main/resources/allowed-dependencies.txt`. At v0.2.7: Compose,
+  coroutines, lifecycle, DataStore, OkHttp, Ktor, kotlinx-serialization/io/datetime, Room, WorkManager,
+  media3, BouncyCastle, ZXing, UnifiedPush and a few app-specific libraries. Exact versions only;
+  no dynamic or snapshot versions.
+- **The allow-list applies to tests too.** `okhttp3:mockwebserver` is not allowed; use the JDK's
+  `com.sun.net.httpserver.HttpServer` or a fake OkHttp `Interceptor`.
+- Light accepts requests to add stable, open-source libraries (PR to the SDK).
+
+## `lighttool.toml`
+
+```toml
+[tool]
+id = "com.yourname.toolname"      # can't be changed after submission; com.lightphone.* reserved
+label = "Name on the phone"
+versionCode = 1                    # raise it for every install over an existing build
+versionName = "0.1.0"              # strict semver
+permissions = ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"]
+capabilities = ["detached-audio"]
+orientation = "portrait"
+serverPackage = "com.lightos"      # emulator: "com.thelightphone.sdk.emulator" + -DlightSdk.allowAltServerPackage=true
+```
+
+## Audio (`detached-audio`)
+
+Only needed when the tool plays audio itself. A tool that only remote-controls playback
+elsewhere (e.g. through a web API) needs just INTERNET, and no `detached-audio`.
+
+Read `docs/design_decisions/detached_audio.md` at your tag. Patterns that worked:
+
+- One detached player handle per process. Hold it in a process-wide session object, not in a
+  screen's view model, so playback and position reports continue after the screen closes.
+- Release the handle (without `stop()`) when paused and no player screen is attached; the SDK's
+  15-minute idle rule then stops the service.
+- On reopen, `awaitReady()` and reuse the live queue instead of replacing it.
+- Give each media item a stable `id` so the media cache survives URL changes.
+- `LightAudioPlayer.speed` works for detached playback.
+- The player can't see HTTP status codes; treat the first `Source` error on a streamed item as
+  "maybe the URL expired" and refresh it once before backing off.
+
+## Testability
+
+`LightAudioPlayer` is final with an internal constructor, and screens need an activity. Put
+small interfaces in front of them (`Playback`, `ServerApi`, `ToolStore`) and test view models
+and logic on the JVM with fakes. A process-wide `AppGraph` built lazily from the first screen's
+`dataStore`/`filesDir` wires the real implementations.
+
+## Submission (optional)
+
+Light builds submitted tools from a **public** GitHub repo at a given ref, using the files listed
+in `docs/repo/README.md#required-files` (root `gradle.properties`, `tool/lighttool.toml`,
+`tool/build.gradle.kts`, `tool/src/main/`). Review `TOOL_GUIDELINES.md`: open source, no
+tracking or ads, intentional use (no infinite feeds), LightOS design, trustworthy external
+dependencies, and possible rejection over third-party terms. A tool that needs private server
+code should keep that server in a separate repo.

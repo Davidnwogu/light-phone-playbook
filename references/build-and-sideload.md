@@ -1,0 +1,153 @@
+# Build, emulator and sideload
+
+Verified at SDK **v0.2.7** on macOS, on a production LP3 (Nov 2026).
+
+## Prerequisites
+
+- A clone of the SDK: `git clone https://github.com/lightphone/light-sdk ~/workspace/light-sdk`
+  (the scripts' default `LIGHT_SDK_DIR`).
+- JDK 17 (`/usr/libexec/java_home -v 17` must find it), Android Studio or the Android SDK at
+  `~/Library/Android/sdk`, and `adb` for the emulator.
+- Latest SDK tag:
+  `git -C ~/workspace/light-sdk fetch --tags && git -C ~/workspace/light-sdk tag --sort=-v:refname | head -1`.
+  Start new tools on the newest tag; the scripts default to the last verified one (v0.2.7).
+
+## New tool in five steps
+
+From the new repo's root (`<repo>`), with the playbook at `~/workspace/light-phone-playbook`:
+
+```bash
+mkdir -p tool/scripts
+cp ~/workspace/light-phone-playbook/scripts/gradlew-sdk tool/
+cp ~/workspace/light-phone-playbook/scripts/sdk-worktree.sh ~/workspace/light-phone-playbook/scripts/save-device-key.sh tool/scripts/
+```
+
+1. In `tool/gradlew-sdk` and `tool/scripts/sdk-worktree.sh`, replace `CHANGE_ME` with the tool's
+   short name and set `TAG` if newer. Layout matters: `gradlew-sdk` sits in `tool/` and calls
+   `scripts/sdk-worktree.sh`, which finds the repo two folders up.
+2. Run `tool/scripts/sdk-worktree.sh` to create the worktree.
+3. Copy the SDK's starter tool: `git -C <worktree> show <tag>:tool/build.gradle.kts > tool/build.gradle.kts`,
+   and `cp <worktree>/tool/lighttool.toml tool/`, `cp -R <worktree>/tool/src tool/`.
+   Rename the package and `HomeScreen` as needed, set `id`/`label` in `lighttool.toml`.
+4. Apply the `build.gradle.kts` essentials below, add a smoke test under `tool/src/test/kotlin/`.
+5. `tool/gradlew-sdk :tool:testDebugUnitTest :tool:assembleDebug`.
+
+## Build layout: your repo + a pinned SDK worktree
+
+Your tool lives in its own repo (`<repo>/tool/`). It is built inside a git worktree of the SDK
+detached at a release tag, whose `settings.gradle.kts` points `:tool` at your folder:
+
+```kotlin
+project(":tool").projectDir = file("<repo>/tool")
+```
+
+- Pin a **tag**, not `main`; every SDK merge to `main` cuts a tag.
+- Never modify the user's main `light-sdk` checkout. Only `git fetch --tags` and
+  `git worktree add` touch it.
+- One worktree per tag can be shared by several tools only if they don't both claim `:tool`.
+  Use one worktree per tool and tag (e.g. `light-sdk-v0.2.7-spotify`) to be safe.
+
+Scripts (in the playbook's `scripts/`; where each goes in a tool repo):
+
+- `sdk-worktree.sh` → `tool/scripts/`: creates the worktree and appends the `projectDir` line
+  (idempotent; refuses a worktree already pointed at another tool).
+- `gradlew-sdk` → `tool/`: runs the worktree's Gradle with JDK 17, `ANDROID_HOME`, and
+  `-DlightSdk.toolOnly=true`. Always build through it.
+- `save-device-key.sh` → `tool/scripts/` (or run the playbook copy directly; the key is per
+  phone): saves the phone's Tool Manager key for `uploadTool`.
+
+## `tool/build.gradle.kts` essentials
+
+Start from `git -C <worktree> show <tag>:tool/build.gradle.kts`, then:
+
+- Keep the `ksp` plugin. The SDK registers its KSP processor only when KSP is applied, and it
+  generates `LightSdkRegistry`; without it the app crashes on launch with `ClassNotFoundException`.
+- Resolve the dev signing key from the SDK root: `rootProject.file("sdk/keys/lightsdk-dev.jks")`
+  (store/key password `android`, alias `lightsdk-dev`).
+- Copy the SDK template's `UploadToolTask` and `uploadTool` registration into your file. Your
+  file replaces the template's, so the task has to come with it. Re-copy when upgrading the tag.
+
+## Commands
+
+```bash
+tool/gradlew-sdk :tool:testDebugUnitTest
+tool/gradlew-sdk :tool:assembleDebug      # also runs the lint and allow-list checks
+```
+
+The APK lands in `tool/build/outputs/apk/debug/`.
+
+Gotchas:
+- JDK 17. The Android Gradle jlink transform fails on newer JDKs (it failed on 26).
+- `serverPackage` is validated at configuration time. With the emulator value, the flag
+  `-DlightSdk.allowAltServerPackage=true` is needed on **every** command, tests included. With
+  `com.lightos` (the phone), leave the flag out.
+
+## Emulator
+
+Setup: SDK `docs/system_app` (LightOS emulator installed as a privileged system app;
+AVD 1080×1240, API 34, no Google Play). Then:
+
+- Set `serverPackage = "com.thelightphone.sdk.emulator"` and pass
+  `-DlightSdk.allowAltServerPackage=true`. Switch back before building for the phone.
+- Start it with working DNS, or networking silently fails:
+  `~/Library/Android/sdk/emulator/emulator -avd <name> -dns-server 8.8.8.8,1.1.1.1`
+- Stop an Android Studio–launched emulator from Studio, not with `kill`.
+- Type into fields with `adb shell input text '...'`.
+- Installing a new build closes the running tool.
+- `tool/gradlew-sdk :tool:installDebug -DlightSdk.allowAltServerPackage=true` installs it.
+
+## Sideload to a real Light Phone
+
+Follows SDK `docs/sideloading` ("Installing from your dev environment").
+
+One-time:
+1. `serverPackage = "com.lightos"`.
+2. Turn on developer mode at dashboard.thelightphone.com (Settings → Account → Developer Account).
+3. Phone and computer on the same Wi-Fi. Start the Tool Manager on the phone, open its URL
+   (including the `#code`) in a browser, choose **Developer**.
+4. Under **Developer Keys**, upload `<worktree>/docs/sideloading/light_debug_signing_key.txt`
+   (fingerprint of the SDK dev key that signs debug builds).
+5. Save the Tool Manager key: in that browser tab's DevTools console run
+   `copy(sessionStorage.getItem("apiKey"))`, then run `save-device-key.sh` and paste.
+   Never print or log the key. The key belongs to the phone, not the tool, so every tool can
+   share `~/.config/light-phone/device-token.txt` (light-audible's own copy of the script still
+   writes to `~/.config/light-audible/`).
+
+Each build (Tool Manager open, phone screen on, or it stops listening):
+
+```bash
+tool/gradlew-sdk :tool:uploadTool -Pdevice.ip=<phone IP> -Pdevice.token="$(cat ~/.config/light-phone/device-token.txt)"
+```
+
+The phone IP is in the Tool Manager URL the phone shows (written with dashes in a
+`*.my.local-ip.co` host, e.g. `192-168-1-42`), or in the phone's Wi-Fi details.
+
+It builds, uploads, and waits until the phone reports the tool installed. Options:
+`-Pdevice.port=` (54449), `-Pdevice.timeoutSeconds=` (60).
+
+Troubleshooting:
+- **HTTP 401:** the key changes whenever the Tool Manager restarts. Save it again.
+- The SDK docs' alternative (an `openssl rand -hex 32` key under **Authentication**) was
+  rejected with 401 on a production LP3 in Nov 2026. Use the browser key.
+- **Refused install:** raise `versionCode`; the phone refuses a lower one.
+- The task signs requests with HMAC over `method\npath\ntimestamp` using the hex key; it is
+  not a bearer token, so a non-hex key fails.
+- Emulator upload: `adb forward tcp:54449 tcp:54449` and omit `device.ip`.
+
+## Device checklist
+
+Keep one in the tool's README and tick items off on the real phone. Start from:
+
+- Each screen renders and fits (no clipped or truncated text, nothing drawn over the top bar).
+- Every disabled, loading, offline and error state.
+- Background: lock screen, leaving the tool while it works, reopening it.
+- Offline for more than 15 minutes with the tool closed, then back online.
+- Sign-in expiry and re-pairing (if there is a server).
+- Install over an older build (raise `versionCode`).
+
+## Upgrading the SDK tag
+
+1. Change the tag and worktree name in `sdk-worktree.sh` and `gradlew-sdk`.
+2. Run `sdk-worktree.sh`, diff your `build.gradle.kts` against the new tag's template
+   (especially `UploadToolTask`), re-check the allow-lists, run tests and `assembleDebug`.
+3. Update the SDK version in the tool's README and in this playbook if anything changed.

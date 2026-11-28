@@ -1,0 +1,49 @@
+# LightOS design conventions
+
+Light reviews submitted tools for fit with LightOS, and users expect tools to feel like the
+built-in ones. Find the built-in tool closest to yours (podcasts, music, notes) and copy its
+layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
+
+## Screens
+
+- Use `LightTopBar` (left and right `LightBarButton`, centre text; there is a fine variant),
+  not big `Title`-size headings. Giant headings took a third of the screen in light-audible's
+  first version.
+- Put actions (refresh, search) in the top or bottom bar, not as list rows; a "Refresh" row
+  reads like content.
+- `LightBottomBar`: at most 5 items, or at most 3 if any item is text.
+- Clip scrolled lists below the top bar so they never draw over it or over a search underline.
+- Status ("Connecting…", "Can't reach the server.") as one small line under the top bar, with
+  cached content still usable. No pull-to-refresh in the kit.
+- Dim unavailable controls with `LightBarButton(enabled = false)`; the kit draws them lighter.
+- Text entry: `LightTextField` plus `LightTextInputEditor` (see the SDK's `examples/ui-demo`).
+
+## Make the main jobs one tap from launch
+
+Ask the user how they open the tool. In light-audible, resuming and picking a book were equally
+common, so the Library opens first with a pinned now-playing bar (title · chapter plus
+play/pause) at the bottom. Resume is one tap; a new book is two.
+
+## Audio player (podcast-style)
+
+Top to bottom, centred except back: back at top-left, bold title, current item line (status
+there while loading or failing), secondary info line, `LightTouchableProgressBar` (drag to
+seek), controls row `SKIP_BACKWARD_FIFTEEN` / `PLAY`·`PAUSE` / `SKIP_FORWARD_FIFTEEN`, position.
+Secondary actions (list, download, speed) in the bottom bar.
+
+- Skips are **15 s**, matching the kit's icons and the LightOS lock screen.
+- Show the current chapter or track; put the full list behind a list button rather than
+  duplicating it across screens.
+
+## Icons
+
+`LightIcons` includes PLAY, PAUSE, SKIP_BACKWARD_FIFTEEN, SKIP_FORWARD_FIFTEEN, REWIND,
+FAST_FORWARD, LIST, SEARCH, REFRESH, DOWNLOAD_ARROW, DOWNLOADED_ARROW, BACK and more. Check
+`sdk/ui/.../LightIcons.kt` at your tag.
+
+## Reviewing a design
+
+The SDK's `examples/audio-demo` PlayerScreen shows the top bar + scroll + bottom icon bar
+pattern. A visual mock-up in the brainstorming companion helped settle layouts before coding.
+Check every screen on the emulator and then on the device, because the small screen changes
+how text wraps (a now-playing title cut to a few letters only showed up on screen).
