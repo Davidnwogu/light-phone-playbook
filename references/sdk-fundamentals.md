@@ -60,13 +60,27 @@ Consequences seen so far:
 - **Capabilities:** `detached-audio` (background playback; owns the foreground-service
   permissions, don't list them yourself), `audio-dash` (media3 DASH), `tool-manager-provider`
   (transfer files via the browser Tool Manager), `cleartext-http` (plain HTTP, e.g. home servers).
-- **Dependencies:** `plugin/src/main/resources/allowed-dependencies.txt`. At v0.2.7: Compose,
+- **Dependencies:** `plugin/src/main/resources/com/thelightphone/plugin/allowed-dependencies.txt`
+  (it moved there by v0.2.12; it was `plugin/src/main/resources/allowed-dependencies.txt` at v0.2.7). At v0.2.7: Compose,
   coroutines, lifecycle, DataStore, OkHttp, Ktor, kotlinx-serialization/io/datetime, Room, WorkManager,
   media3, BouncyCastle, ZXing, UnifiedPush and a few app-specific libraries. Exact versions only;
   no dynamic or snapshot versions.
 - **The allow-list applies to tests too.** `okhttp3:mockwebserver` is not allowed; use the JDK's
   `com.sun.net.httpserver.HttpServer` or a fake OkHttp `Interceptor`.
 - Light accepts requests to add stable, open-source libraries (PR to the SDK).
+- **Native libraries** (verified v0.2.12, 2026-11-29, from light-spotify research): Light's signing
+  service signs an APK only if every `lib/**.so` matches, byte for byte, a `jni/**.so` from an
+  allow-listed AAR (`builder/README.md`, "Native libraries"). So a tool's own native code (e.g.
+  a Rust library via JNI) can never be Light-signed or submitted. Lint doesn't ban
+  `System.loadLibrary`, so a personal sideloaded build may work, but no build has proven it yet.
+
+## Install filter levels (verified v0.2.12)
+
+`docs/tool_signing/install_policy.md`: `ExcludeAllApks`, `AllowLightApprovedApks`,
+`AllowLightSignedApks`, `AllowAllApks` ("anything, without checking"). Separately, an APK signed
+with a key whose SHA-256 fingerprint you upload under Tool Manager → Developer Keys installs as if
+Light had approved it. Whether LightOS *launches* a non-tool APK (e.g. a stock Android app)
+installed under `AllowAllApks` has not been tested.
 
 ## `lighttool.toml`
 
