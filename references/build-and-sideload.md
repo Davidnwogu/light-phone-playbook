@@ -62,7 +62,11 @@ Start from `git -C <worktree> show <tag>:tool/build.gradle.kts`, then:
 
 - Keep the `ksp` plugin. The SDK registers its KSP processor only when KSP is applied, and it
   generates `LightSdkRegistry`; without it the app crashes on launch with `ClassNotFoundException`.
-- Resolve the dev signing key from the SDK root: `rootProject.file("sdk/keys/lightsdk-dev.jks")`
+- Resolve the dev signing key from the SDK root: `rootProject.file("sdk/keys/lightsdk-dev.jks")`.
+  The v0.4.2 template writes `file("../sdk/keys/lightsdk-dev.jks")`, which only works when `tool/`
+  sits inside the worktree; replace it.
+- Don't set `namespace`/`applicationId` in the script: the SDK plugin derives them from the toml
+  `id` and rejects them in `build.gradle.kts` (verified v0.4.2, light-cost-time).
   (store/key password `android`, alias `lightsdk-dev`).
 - Copy the SDK template's `UploadToolTask` and `uploadTool` registration into your file. Your
   file replaces the template's, so the task has to come with it. Re-copy when upgrading the tag.

@@ -17,6 +17,10 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
   cached content still usable. No pull-to-refresh in the kit.
 - Dim unavailable controls with `LightBarButton(enabled = false)`; the kit draws them lighter.
 - Text entry: `LightTextField` plus `LightTextInputEditor` (see the SDK's `examples/ui-demo`).
+  `LightTextField` only *displays* a value and takes an `onClick`; the editor is a full-screen
+  keyboard (external keyboard app or embedded) with Submit, hiding the tool's screen while typing
+  (verified v0.4.2, 2026-12-10, light-cost-time). So nothing can update "as you type" next to the
+  field: for live results (a calculator) build an on-screen pad from `LightText` + `lightClickable`.
 
 ## Make the main jobs one tap from launch
 

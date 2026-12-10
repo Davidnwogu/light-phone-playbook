@@ -74,6 +74,15 @@ Consequences seen so far:
   a Rust library via JNI) can never be Light-signed or submitted. Lint doesn't ban
   `System.loadLibrary`, so a personal sideloaded build may work, but no build has proven it yet.
 
+## Releases since v0.2.12 (checked 2026-12-10, latest v0.4.2)
+
+`git diff v0.2.12 v0.4.2`: UI kit (`LightTextField`, `LightTextInputEditor`, `LightTopBar`,
+`LightBarButton`), `LightScreen`, `lightContext.dataStore` and the dependency allow-list are
+unchanged. v0.3.0–v0.4.x add tool trust/approval: approval is per package + signer (every
+Light-built build of an approved tool), a bundle can *purge* a community tool, and installed tools
+keep SDK access across stricter filters. The developer-signer exception (uploaded Developer Key)
+still lets sideloaded debug builds install. The tool template changed only in formatting.
+
 ## Install filter levels (verified v0.2.12)
 
 `docs/tool_signing/install_policy.md`: `ExcludeAllApks`, `AllowLightApprovedApks`,
