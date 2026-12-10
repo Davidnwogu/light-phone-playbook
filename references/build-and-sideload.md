@@ -93,8 +93,14 @@ AVD 1080×1240, API 34, no Google Play). Then:
 
 - Set `serverPackage = "com.thelightphone.sdk.emulator"` and pass
   `-DlightSdk.allowAltServerPackage=true`. Switch back before building for the phone.
-- Start it with working DNS, or networking silently fails:
-  `~/Library/Android/sdk/emulator/emulator -avd <name> -dns-server 8.8.8.8,1.1.1.1`
+- Start it with a writable system partition (every boot, or the LightOS system app is invisible)
+  and working DNS (or networking silently fails):
+  `~/Library/Android/sdk/emulator/emulator -avd <name> -writable-system -dns-server 8.8.8.8,1.1.1.1`
+- Before installing a tool, check LightOS is there: `adb shell pm path com.thelightphone.sdk.emulator`
+  must print a `/system/priv-app/LightOSEmulator` path. An AVD without it (found 2026-12-10,
+  light-cost-time) needs the one-time `docs/system_app` setup: AOSP platform key, build
+  `:sdk:emulator`, `adb root && adb remount`, push to priv-app, reboot.
+- If `adb shell` answers `error: closed` after a snapshot boot, cold-boot with `-no-snapshot-load`.
 - Stop an Android Studio–launched emulator from Studio, not with `kill`.
 - Type into fields with `adb shell input text '...'`.
 - Installing a new build closes the running tool.
