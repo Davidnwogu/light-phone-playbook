@@ -6,6 +6,9 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
 
 ## Screens
 
+- No back button on a tool's first screen: built-in tools leave through the phone's home
+  button, so a back arrow there reads as non-standard (light-cost-time, 2026-12-11). Sub-screens
+  keep theirs.
 - Use `LightTopBar` (left and right `LightBarButton`, centre text; there is a fine variant),
   not big `Title`-size headings. Giant headings took a third of the screen in light-audible's
   first version.
@@ -21,6 +24,10 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
   keyboard (external keyboard app or embedded) with Submit, hiding the tool's screen while typing
   (verified v0.4.2, 2026-12-10, light-cost-time). So nothing can update "as you type" next to the
   field: for live results (a calculator) build an on-screen pad from `LightText` + `lightClickable`.
+- On the phone the editor hands off to the LightOS keyboard app (`LocalExternalTextEntry`). Its
+  numbers layer shows a down arrow (back to letters) where Submit sits; the tool can't change
+  that or open on the numbers layer (`TextEntryRequest` has no such option, v0.4.2). For
+  number-only entry where Submit must stay visible, use your own pad screen instead.
 
 ## Make the main jobs one tap from launch
 
