@@ -129,6 +129,15 @@ Each build (Tool Manager open, phone screen on, or it stops listening):
 tool/gradlew-sdk :tool:uploadTool -Pdevice.ip=<phone IP> -Pdevice.token="$(cat ~/.config/light-phone/device-token.txt)"
 ```
 
+**Newer Tool Manager address (seen 2026-12-10, LP3, light-cost-time):** the phone may show
+`http://lightphone-XXXX.local:54448/#` instead of a `*.my.local-ip.co` URL. Then the signed
+`/api/` is served over plain HTTP on 54448 (54449 is closed), and the template `UploadToolTask`,
+which hardcodes `https://<ip-dashes>.my.local-ip.co:<port>`, fails with `ConnectException`. Add a
+`device.url` property that overrides the base URL (light-cost-time's `tool/build.gradle.kts` has
+it) and run `:tool:uploadTool -Pdevice.url=http://lightphone-XXXX.local:54448 -Pdevice.token=…`.
+The `#` in that URL is empty, so take the key from DevTools as usual. A Mac with no Wi-Fi reached
+the phone over a link-local (169.254.x) address by its `.local` name.
+
 The phone IP is in the Tool Manager URL the phone shows (written with dashes in a
 `*.my.local-ip.co` host, e.g. `192-168-1-42`), or in the phone's Wi-Fi details.
 
