@@ -28,6 +28,17 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
   numbers layer shows a down arrow (back to letters) where Submit sits; the tool can't change
   that or open on the numbers layer (`TextEntryRequest` has no such option, v0.4.2). For
   number-only entry where Submit must stay visible, use your own pad screen instead.
+- Dictation (voice key) is off in tools by default (verified v0.4.4, 2026-12-13). LightOS keeps
+  a system keyboard setting for showing the voice key (`keyboardShowVoice`, shared with the
+  keyboard app), but `rememberKeyboardOptions(allowDictationKey = false)` in
+  `sdk/client/.../LightKeyboardManager.kt` strips it unless the tool opts in, and the embedded
+  fallback `defaultKeyboardOptions()` in `LightTextInputEditor.kt` hard-codes
+  `displayVoice = false`. Both cite "dictation not available in LP3 keyboard as of 0.0.19";
+  the SDK pins `light-keyboard` v0.0.21. Users see the key in the built-in Notes and Messages
+  only. Untested: whether passing `allowDictationKey = true` makes the external keyboard app
+  show a working voice key in a tool.
+- No speech-to-text API in the SDK and none on the dependency allow-list (v0.4.4). For voice
+  input, record with `LightAudioRecorder` (needs `RECORD_AUDIO`) and transcribe off the phone.
 
 ## Make the main jobs one tap from launch
 
