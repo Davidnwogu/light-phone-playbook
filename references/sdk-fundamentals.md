@@ -54,14 +54,21 @@ Consequences seen so far:
 ## Allow-lists (`tool/lighttool.toml` and dependencies)
 
 - **Permissions:** only those in `LightToolPolicy.ALLOWED_PERMISSIONS`
-  (`plugin/src/main/kotlin/com/thelightphone/plugin/LightToolMetadata.kt`). At v0.2.7 this
-  includes INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, VIBRATE, POST_NOTIFICATIONS, CAMERA,
-  RECORD_AUDIO, READ_MEDIA_*, READ_CONTACTS and a few more.
-- **Capabilities:** `detached-audio` (background playback; owns the foreground-service
-  permissions, don't list them yourself), `audio-dash` (media3 DASH), `tool-manager-provider`
-  (transfer files via the browser Tool Manager), `cleartext-http` (plain HTTP, e.g. home servers).
+  (`plugin/src/main/kotlin/com/thelightphone/plugin/LightToolMetadata.kt`). Full list at
+  **v0.4.4** (verified 2026-12-13): INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK, VIBRATE,
+  POST_NOTIFICATIONS, CAMERA, RECORD_AUDIO, READ_MEDIA_AUDIO/IMAGES/VIDEO, READ_CONTACTS,
+  ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, NFC. A permission a capability generates
+  (e.g. FOREGROUND_SERVICE) is rejected if listed by hand; the error names the capability.
+- **Capabilities** (verified v0.4.4): `detached-audio` (background playback; owns the
+  foreground-service permissions, don't list them yourself), `audio-dash` (media3 DASH),
+  `tool-manager-provider` (transfer files via the browser Tool Manager), `cleartext-http`
+  (plain HTTP, e.g. home servers), `alerts` (scheduled alerts that wake the device and bring
+  the tool forward; generates USE_EXACT_ALARM, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED).
 - **Dependencies:** `plugin/src/main/resources/com/thelightphone/plugin/allowed-dependencies.txt`
-  (it moved there by v0.2.12; it was `plugin/src/main/resources/allowed-dependencies.txt` at v0.2.7). At v0.2.7: Compose,
+  (it moved there by v0.2.12; it was `plugin/src/main/resources/allowed-dependencies.txt` at v0.2.7).
+  The file lists group or artifact coordinates without versions. Still present at v0.4.4
+  (verified 2026-12-13): `androidx.datastore`, `com.squareup.okhttp3:okhttp`, `io.ktor`,
+  `org.jetbrains.kotlinx:kotlinx-serialization`, `androidx.work`. At v0.2.7: Compose,
   coroutines, lifecycle, DataStore, OkHttp, Ktor, kotlinx-serialization/io/datetime, Room, WorkManager,
   media3, BouncyCastle, ZXing, UnifiedPush and a few app-specific libraries. Exact versions only;
   no dynamic or snapshot versions.
@@ -74,7 +81,10 @@ Consequences seen so far:
   a Rust library via JNI) can never be Light-signed or submitted. Lint doesn't ban
   `System.loadLibrary`, so a personal sideloaded build may work, but no build has proven it yet.
 
-## Releases since v0.2.12 (checked 2026-12-10, latest v0.4.2)
+## Releases since v0.2.12 (checked 2026-12-10, latest v0.4.2; v0.4.4 checked 2026-12-13)
+
+v0.4.3 and v0.4.4 (both 2026-12-11) change nothing under `plugin/` or `lint-rules/` relative
+to v0.4.2, so the permission, capability, dependency and lint rules above hold at v0.4.4.
 
 `git diff v0.2.12 v0.4.2`: UI kit (`LightTextField`, `LightTextInputEditor`, `LightTopBar`,
 `LightBarButton`), `LightScreen`, `lightContext.dataStore` and the dependency allow-list are
