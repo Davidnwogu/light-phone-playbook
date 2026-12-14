@@ -51,6 +51,21 @@ Consequences seen so far:
 - **No Android Keystore** confirmed usable; light-audible stored its token in private DataStore
   as an accepted risk.
 
+## Background jobs: `LightWork` (verified v0.4.4, 2026-12-14)
+
+Raw WorkManager needs a `Context` (banned). Use the SDK wrapper in
+`sdk/client/.../LightWork.kt` (example: `examples/tool-manager-demo`):
+
+- `@LightJob("key") val job: LightJobHandler = { ctx, input -> … LightJobResult.Success(...) }`
+  must be a top-level `val`. KSP registers it, so KSP must be set up.
+- `LightWork.enqueue(lightContext, "key", inputData)`, `enqueuePeriodic` (15-minute minimum),
+  `cancel`, `observe`/`getState`/`awaitCompletion`. Return `Retry` for WorkManager's backoff.
+- The handler's `SealedLightContext` has `dataStore`, `filesDir`, `connectivity`,
+  `notifications`, `media`, `contacts`.
+- **No constraints** (no "network connected"): the job runs at once, so check connectivity
+  yourself. **`ExistingWorkPolicy.REPLACE`**: enqueueing the same key cancels a running
+  instance, so jobs must be safe to interrupt and re-run (idempotent, drain a queue).
+
 ## Allow-lists (`tool/lighttool.toml` and dependencies)
 
 - **Permissions:** only those in `LightToolPolicy.ALLOWED_PERMISSIONS`
