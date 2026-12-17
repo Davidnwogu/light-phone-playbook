@@ -177,6 +177,29 @@ Troubleshooting:
 - The task signs requests with HMAC over `method\npath\ntimestamp` using the hex key; it is
   not a bearer token, so a non-hex key fails.
 - Emulator upload: `adb forward tcp:54449 tcp:54449` and omit `device.ip`.
+- **401 right after pairing (verified 2026-12-17, LP3, molly-light):** opening the Tool Manager
+  in a new browser tab asks for the code shown on the phone ("Enter the code shown on your
+  Light Phone"); pairing issues a new key, so save it again before uploading.
+- **Browser automation can't upload files to the Tool Manager** (2026-12-17): its web UI is
+  drawn on a canvas, so there is no file input to target, and "upload file" opens the OS file
+  picker. Developer Keys files have to be picked by hand.
+
+**Uploading an APK not built with the SDK** (verified 2026-12-17, LP3, molly-light, a 212 MB
+release APK signed with its own key): `uploadTool` can send any signed APK. Copy
+`UploadToolTask` unchanged into a script such as `gradle/light-upload.gradle.kts`, applied
+from the root `build.gradle.kts`, and register it without `dependsOn("assembleDebug")`, with
+`apkDir` set to a folder holding exactly that one APK and `packageName` set by hand. In a
+project with the configuration cache on, add `notCompatibleWithConfigurationCache(...)` to the
+registration: a task class declared in an applied script can't be cached, and the build
+reports a failure after a successful upload. The 212 MB upload and install took about 20 s
+over the cable.
+
+**Developer Keys vs the phone's filter level** (2026-12-17, LP3, molly-light): that phone
+installed an APK whose signing-key fingerprint was not under Developer Keys, so its filter
+level allowed any APK. Don't take an install without a Developer Key as proof the key isn't
+needed on another phone or setting; upload the fingerprint anyway (one `.txt` per key, each
+holding the 64-hex SHA-256 from `apksigner verify --print-certs`). Keys sit side by side;
+adding one doesn't replace `light_debug_signing_key.txt`.
 
 ## Device checklist
 
