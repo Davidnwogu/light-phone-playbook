@@ -113,8 +113,9 @@ Follows SDK `docs/sideloading` ("Installing from your dev environment").
 One-time:
 1. `serverPackage = "com.lightos"`.
 2. Turn on developer mode at dashboard.thelightphone.com (Settings → Account → Developer Account).
-3. Phone and computer on the same Wi-Fi. Start the Tool Manager on the phone, open its URL
-   (including the `#code`) in a browser, choose **Developer**.
+3. Connect the phone to the computer: a **USB cable** (verified, see "Connection" below) or the
+   same Wi-Fi. Start the Tool Manager on the phone, open its URL (including the `#code`) in a
+   browser, choose **Developer**.
 4. Under **Developer Keys**, upload `<worktree>/docs/sideloading/light_debug_signing_key.txt`
    (fingerprint of the SDK dev key that signs debug builds).
 5. Save the Tool Manager key: in that browser tab's DevTools console run
@@ -135,8 +136,32 @@ tool/gradlew-sdk :tool:uploadTool -Pdevice.ip=<phone IP> -Pdevice.token="$(cat ~
 which hardcodes `https://<ip-dashes>.my.local-ip.co:<port>`, fails with `ConnectException`. Add a
 `device.url` property that overrides the base URL (light-cost-time's `tool/build.gradle.kts` has
 it) and run `:tool:uploadTool -Pdevice.url=http://lightphone-XXXX.local:54448 -Pdevice.token=…`.
-The `#` in that URL is empty, so take the key from DevTools as usual. A Mac with no Wi-Fi reached
-the phone over a link-local (169.254.x) address by its `.local` name.
+The `#` in that URL is empty, so take the key from DevTools as usual. SDK v0.4.4's template
+`tool/build.gradle.kts` already has `device.url` (light-git-inbox, 2026-12-16).
+
+**Connection: USB cable, not Wi-Fi (verified 2026-12-16, LP3, light-git-inbox).** With the phone
+plugged in, it appears on the Mac as a USB network adapter (e.g. `en6`) with a self-assigned
+169.254.x.x address, and `lightphone-XXXX.local` resolves to the phone's 169.254.x.x address on
+that interface, not on Wi-Fi (`en0`). The upload is plain HTTP over that cable link: no adb and
+no Android debugging on the phone. To check: `dscacheutil -q host -a name lightphone-XXXX.local`,
+then `route -n get <that ip>` names the interface.
+
+Working command (light-git-inbox, 2026-12-16; the IPv4 flag stops Java stalling on IPv6 first):
+
+```bash
+JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true tool/gradlew-sdk :tool:uploadTool \
+  -Pdevice.url=http://lightphone-XXXX.local:54448 \
+  -Pdevice.token="$(cat ~/.config/light-phone/device-token.txt)"
+```
+
+**What `uploadTool` does** (SDK v0.4.4 template `tool/build.gradle.kts`):
+1. Builds the debug APK (`assembleDebug`, which runs the allow-list and lint checks).
+2. `GET /api/data/developer/toolMeta`: lists installed tools with `lastUpdateMillis`.
+3. Uploads to `/api/upload/developer/apkInbox/<package>.apk`.
+4. `/api/notify/developer/apkInbox/<package>.apk`: tells the Tool Manager to install it.
+5. Polls `toolMeta` until the tool's `lastUpdateMillis` changes, then prints "installed/updated".
+Every `/api/` request carries `X-Tm-Timestamp` and `X-Tm-Signature` (HMAC-SHA256 of
+`method\npath\ntimestamp` with the hex device key). The key itself is never sent.
 
 The phone IP is in the Tool Manager URL the phone shows (written with dashes in a
 `*.my.local-ip.co` host, e.g. `192-168-1-42`), or in the phone's Wi-Fi details.
