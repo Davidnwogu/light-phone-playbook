@@ -28,6 +28,15 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
   numbers layer shows a down arrow (back to letters) where Submit sits; the tool can't change
   that or open on the numbers layer (`TextEntryRequest` has no such option, v0.4.2). For
   number-only entry where Submit must stay visible, use your own pad screen instead.
+- Long text gets cut off in both the keyboard app and the SDK's editor: neither scrolls (read at
+  v0.4.7 and light-keyboard `a553320`, 2026-12-23). For long text, embed the keyboard in your own
+  screen: `LightEmbeddedLp3Keyboard` with an `EnQwertyLp3KeyboardViewModel` over a
+  `TextFieldKeyboardCallback` and a `TextFieldState` (verified v0.4.4, LP3, 2026-12-23,
+  light-git-inbox). Its `editor` package is self-contained and can be copied. Costs: the tool
+  doesn't get features Light adds to the keyboard app (copy, paste and clear since 2026-12-10),
+  and a system back would leave the screen with the typed text; on the LP3 it did nothing.
+- `LightEmbeddedLp3Keyboard` takes an `overlay` drawn in place of the keys, at the same height; it
+  hides the `bottomBar` and shows a ⌄ that calls `onOverlayDismissed` (read at v0.4.4, not built).
 - Dictation (voice key) is off in tools by default (verified v0.4.4, 2026-12-13). LightOS keeps
   a system keyboard setting for showing the voice key (`keyboardShowVoice`, shared with the
   keyboard app), but `rememberKeyboardOptions(allowDictationKey = false)` in
