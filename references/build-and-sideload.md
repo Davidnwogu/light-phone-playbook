@@ -102,7 +102,14 @@ AVD 1080×1240, API 34, no Google Play). Then:
   `:sdk:emulator`, `adb root && adb remount`, push to priv-app, reboot.
 - If `adb shell` answers `error: closed` after a snapshot boot, cold-boot with `-no-snapshot-load`.
 - Stop an Android Studio–launched emulator from Studio, not with `kill`.
-- Type into fields with `adb shell input text '...'`.
+- Type into fields with `adb shell input text '...'`. It doesn't reach Light's on-screen keyboard
+  (`editText`); tap its keys with `adb shell input tap x y` (SDK v0.4.4, 2026-12-19,
+  light-git-inbox).
+- For a quick look at a screen, an AVD without LightOS is enough: a phone build (`com.lightos`)
+  installs and opens from adb, logging only that the service isn't found. Anything that needs
+  LightOS won't work (SDK v0.4.4, 2026-12-19, light-git-inbox).
+- To leave a shared AVD unchanged, boot it with `-read-only -no-snapshot -port 5584` and pass
+  `-s emulator-5584` to every adb command.
 - Installing a new build closes the running tool.
 - `tool/gradlew-sdk :tool:installDebug -DlightSdk.allowAltServerPackage=true` installs it.
 
@@ -212,6 +219,13 @@ Keep one in the tool's README and tick items off on the real phone. Start from:
 - Offline for more than 15 minutes with the tool closed, then back online.
 - Sign-in expiry and re-pairing (if there is a server).
 - Install over an older build (raise `versionCode`).
+
+## Renaming a tool's folder
+
+Checked 2026-12-23 (light-git-pipeline). Two things store the old absolute path:
+- The SDK worktree's `settings.gradle.kts` (the `:tool` `projectDir` line). `gradlew-sdk` refuses
+  to build until it is changed.
+- A server's `.venv`: `uv run pytest` fails with "Failed to spawn". Delete it and run `uv sync`.
 
 ## Upgrading the SDK tag
 
