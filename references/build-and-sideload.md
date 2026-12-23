@@ -173,7 +173,8 @@ Troubleshooting:
 - **HTTP 401:** the key changes whenever the Tool Manager restarts. Save it again.
 - The SDK docs' alternative (an `openssl rand -hex 32` key under **Authentication**) was
   rejected with 401 on a production LP3 in Nov 2026. Use the browser key.
-- **Refused install:** raise `versionCode`; the phone refuses a lower one.
+- **Refused install:** raise `versionCode`; the phone refuses a lower one. An equal one
+  installs (0.1.1 to 0.2.0, both code 2, LP3, 2026-12-23, light-cost-time).
 - The task signs requests with HMAC over `method\npath\ntimestamp` using the hex key; it is
   not a bearer token, so a non-hex key fails.
 - Emulator upload: `adb forward tcp:54449 tcp:54449` and omit `device.ip`.
