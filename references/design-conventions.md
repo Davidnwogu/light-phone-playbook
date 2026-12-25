@@ -39,7 +39,15 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
   doesn't get features Light adds to the keyboard app (copy, paste and clear since 2026-12-10),
   and a system back would leave the screen with the typed text; on the LP3 it did nothing.
 - `LightEmbeddedLp3Keyboard` takes an `overlay` drawn in place of the keys, at the same height; it
-  hides the `bottomBar` and shows a ⌄ that calls `onOverlayDismissed` (read at v0.4.4, not built).
+  hides the `bottomBar` and shows a ⌄ that calls `onOverlayDismissed`. Pass both only while it is
+  open, or the symbol pages' own ⌄ stops working. Whatever appears under a closing overlay catches
+  the second tap of a double tap (it typed a key, and ⌄ hit SAVE), so ignore taps for about 300 ms.
+  Call `cancelHeldKeys()` on opening (verified v0.4.4, 2026-12-24, light-git-pipeline).
+- Clipboard: Compose's `LocalClipboard` with `ClipData.newPlainText` passes the SDK's build checks
+  and works on the LP3 (verified v0.4.4, 2026-12-24, light-git-pipeline). The SDK has no clipboard
+  API of its own (searched v0.4.8). LightOS shows a popup at the bottom left for a few seconds
+  after a copy. Light's own Notes doesn't exchange text with it in either direction, so it seems to
+  keep its own clipboard. Copying between two tools is untested.
 - Dictation (voice key) is off in tools by default (verified v0.4.4, 2026-12-13). LightOS keeps
   a system keyboard setting for showing the voice key (`keyboardShowVoice`, shared with the
   keyboard app), but `rememberKeyboardOptions(allowDictationKey = false)` in
