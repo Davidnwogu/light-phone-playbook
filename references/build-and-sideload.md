@@ -56,6 +56,22 @@ Scripts (in the playbook's `scripts/`; where each goes in a tool repo):
 - `save-device-key.sh` → `tool/scripts/` (or run the playbook copy directly; the key is per
   phone): saves the phone's Tool Manager key for `uploadTool`.
 
+## Sharing code between tools as a module
+
+Built and tested at v0.4.4 and v0.4.7 (2026-12-24, light-text-editor):
+
+- Put the shared code in its own repo as an Android library and add it next to the `:tool` line in the
+  worktree's `settings.gradle.kts`: `include(":name"); project(":name").projectDir = file("...")`. The
+  tool then uses `implementation(project(":name"))`. The plugin's dependency check skips project
+  modules.
+- The library can't apply the `light-sdk` plugin: it bans `namespace =`, which a library needs.
+- **Nothing scans the library for banned APIs**, even with `lintChecks(project(":lint-rules"))`:
+  `LocalContext` and `startActivity` in it passed. Call `LightSdkPlugin.findSourceLineViolations` from
+  a test instead (`testImplementation("${property("sdkGroup")}:plugin")` and `gradleApi()`).
+- Set its `layout.buildDirectory` inside the including worktree, or two tools building at once share
+  one output folder.
+- Light's build server only takes files under `tool/`, so a submitted tool needs the code copied in.
+
 ## `tool/build.gradle.kts` essentials
 
 Start from `git -C <worktree> show <tag>:tool/build.gradle.kts`, then:
