@@ -66,6 +66,30 @@ Raw WorkManager needs a `Context` (banned). Use the SDK wrapper in
   yourself. **`ExistingWorkPolicy.REPLACE`**: enqueueing the same key cancels a running
   instance, so jobs must be safe to interrupt and re-run (idempotent, drain a queue).
 
+## Push and notifications (verified v0.4.4 on the LP3, 2026-12-25, light-git-pipeline)
+
+A server can wake a sideloaded tool, even on a locked phone, within seconds. How:
+
+- Override `enablePushNotifications = true` on the `@EntryPoint`. The endpoint URL arrives in
+  `onToolCreate(serverData)` as `pushCredentials.pushEndpoint`; send it to your server.
+- **No endpoint? Restart the phone.** The SDK registers only when the tool's process starts. On one LP3
+  none came for about 10 hours after installing, then it arrived right after a restart.
+- The server sends an HTTPS `POST` to that URL with a `TTL` header, an empty body and **no
+  `Content-Type`**. No VAPID or encryption. With a `Content-Type` the gateway was reported to answer 204
+  and drop the push, and every payload to arrive as `{}` (light-sdk #243), so treat a push as "go and
+  fetch". A 2xx only means the gateway took it.
+- `onPushNotification` gets no context (light-sdk #420). Keep the `SealedLightContext` from the last
+  `@LightJob` (the application's; a screen's would leak the activity). In a process the push itself
+  started there is none, so keep an `enqueuePeriodic` check as a fallback.
+- `lightContext.notifications.post(title, text)` needs `POST_NOTIFICATIONS`, asked for with
+  `rememberPermissionRequestLauncher`; the LP3 granted it to a tool installed through the Tool Manager.
+  One slot per tool, and no tap target. The `alerts` capability is the loud version: it wakes the
+  screen and brings the tool back until dismissed.
+- An AVD without LightOS can't register for push. The connector's receiver is exported, so a broadcast of
+  `org.unifiedpush.android.connector.MESSAGE` with the `token` from the tool's `unifiedpush-connector`
+  database and a `bytesMessage` byte array simulates one (needs root and a small `app_process` program,
+  since `am` can't send byte arrays).
+
 ## Allow-lists (`tool/lighttool.toml` and dependencies)
 
 - **Permissions:** only those in `LightToolPolicy.ALLOWED_PERMISSIONS`
