@@ -101,6 +101,12 @@ Gotchas:
 - `serverPackage` is validated at configuration time. With the emulator value, the flag
   `-DlightSdk.allowAltServerPackage=true` is needed on **every** command, tests included. With
   `com.lightos` (the phone), leave the flag out.
+- Don't put `:tool:clean` in the same command as a build. The plugin writes
+  `tool/build/generated/light-sdk/AndroidManifest.xml` before `clean` runs, `clean` deletes it, and
+  `processDebugMainManifest` fails with "file doesn't exist". Run the build again without `clean`
+  (v0.4.2, 2026-12-26, light-time-cost).
+- Changing `id` makes a separate tool: the phone keeps the old one beside it, and saved data isn't
+  carried over. Settle the id early (LP3, 2026-12-26, light-time-cost).
 
 ## Emulator
 
