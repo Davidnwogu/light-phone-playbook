@@ -7,7 +7,7 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
 ## Screens
 
 - No back button on a tool's first screen: built-in tools leave through the phone's home
-  button, so a back arrow there reads as non-standard (light-cost-time, 2026-12-11). Sub-screens
+  button, so a back arrow there reads as non-standard (light-time-cost, 2026-12-11). Sub-screens
   keep theirs.
 - Use `LightTopBar` (left and right `LightBarButton`, centre text; there is a fine variant),
   not big `Title`-size headings. Giant headings took a third of the screen in light-audible's
@@ -22,10 +22,10 @@ layout before inventing one. Verified on SDK v0.2.3–v0.2.7 UI kit.
 - Text entry: `LightTextField` plus `LightTextInputEditor` (see the SDK's `examples/ui-demo`).
   `LightTextField` only *displays* a value and takes an `onClick`; the editor is a full-screen
   keyboard (external keyboard app or embedded) with Submit, hiding the tool's screen while typing
-  (verified v0.4.2, 2026-12-10, light-cost-time). So nothing can update "as you type" next to the
+  (verified v0.4.2, 2026-12-10, light-time-cost). So nothing can update "as you type" next to the
   field: for live results (a calculator) build an on-screen pad from `LightText` + `lightClickable`.
 - `LightTextField` draws its `placeholder` in the same size and colour as a real value (v0.4.2,
-  LP3, 2026-12-23, light-cost-time). An example such as "80" looks already entered, so a disabled
+  LP3, 2026-12-23, light-time-cost). An example such as "80" looks already entered, so a disabled
   Save seems broken. Use a neutral placeholder ("0") and say on screen what is still missing.
 - On the phone the editor hands off to the LightOS keyboard app (`LocalExternalTextEntry`). Its
   numbers layer shows a down arrow (back to letters) where Submit sits; the tool can't change

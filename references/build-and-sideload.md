@@ -82,7 +82,7 @@ Start from `git -C <worktree> show <tag>:tool/build.gradle.kts`, then:
   The v0.4.2 template writes `file("../sdk/keys/lightsdk-dev.jks")`, which only works when `tool/`
   sits inside the worktree; replace it.
 - Don't set `namespace`/`applicationId` in the script: the SDK plugin derives them from the toml
-  `id` and rejects them in `build.gradle.kts` (verified v0.4.2, light-cost-time).
+  `id` and rejects them in `build.gradle.kts` (verified v0.4.2, light-time-cost).
   (store/key password `android`, alias `lightsdk-dev`).
 - Copy the SDK template's `UploadToolTask` and `uploadTool` registration into your file. Your
   file replaces the template's, so the task has to come with it. Re-copy when upgrading the tag.
@@ -114,7 +114,7 @@ AVD 1080×1240, API 34, no Google Play). Then:
   `~/Library/Android/sdk/emulator/emulator -avd <name> -writable-system -dns-server 8.8.8.8,1.1.1.1`
 - Before installing a tool, check LightOS is there: `adb shell pm path com.thelightphone.sdk.emulator`
   must print a `/system/priv-app/LightOSEmulator` path. An AVD without it (found 2026-12-10,
-  light-cost-time) needs the one-time `docs/system_app` setup: AOSP platform key, build
+  light-time-cost) needs the one-time `docs/system_app` setup: AOSP platform key, build
   `:sdk:emulator`, `adb root && adb remount`, push to priv-app, reboot.
 - If `adb shell` answers `error: closed` after a snapshot boot, cold-boot with `-no-snapshot-load`.
 - Stop an Android Studio–launched emulator from Studio, not with `kill`.
@@ -153,11 +153,11 @@ Each build (Tool Manager open, phone screen on, or it stops listening):
 tool/gradlew-sdk :tool:uploadTool -Pdevice.ip=<phone IP> -Pdevice.token="$(cat ~/.config/light-phone/device-token.txt)"
 ```
 
-**Newer Tool Manager address (seen 2026-12-10, LP3, light-cost-time):** the phone may show
+**Newer Tool Manager address (seen 2026-12-10, LP3, light-time-cost):** the phone may show
 `http://lightphone-XXXX.local:54448/#` instead of a `*.my.local-ip.co` URL. Then the signed
 `/api/` is served over plain HTTP on 54448 (54449 is closed), and the template `UploadToolTask`,
 which hardcodes `https://<ip-dashes>.my.local-ip.co:<port>`, fails with `ConnectException`. Add a
-`device.url` property that overrides the base URL (light-cost-time's `tool/build.gradle.kts` has
+`device.url` property that overrides the base URL (light-time-cost's `tool/build.gradle.kts` has
 it) and run `:tool:uploadTool -Pdevice.url=http://lightphone-XXXX.local:54448 -Pdevice.token=…`.
 The `#` in that URL is empty, so take the key from DevTools as usual. SDK v0.4.4's template
 `tool/build.gradle.kts` already has `device.url` (light-git-inbox, 2026-12-16).
@@ -197,7 +197,7 @@ Troubleshooting:
 - The SDK docs' alternative (an `openssl rand -hex 32` key under **Authentication**) was
   rejected with 401 on a production LP3 in Nov 2026. Use the browser key.
 - **Refused install:** raise `versionCode`; the phone refuses a lower one. An equal one
-  installs (0.1.1 to 0.2.0, both code 2, LP3, 2026-12-23, light-cost-time).
+  installs (0.1.1 to 0.2.0, both code 2, LP3, 2026-12-23, light-time-cost).
 - The task signs requests with HMAC over `method\npath\ntimestamp` using the hex key; it is
   not a bearer token, so a non-hex key fails.
 - Emulator upload: `adb forward tcp:54449 tcp:54449` and omit `device.ip`.
